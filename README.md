@@ -6,9 +6,9 @@
 <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 <a href=".github/workflows/validate-skills.yml"><img alt="CI runs on Python 3.12 and Linux" src="https://img.shields.io/badge/CI%20runtime-Python%203.12%20%7C%20Linux-413075.svg"></a>
 
-<p><strong>Give coding agents a checklist worth following.</strong></p>
+<p><strong>Preview skill installs before changing a project.</strong></p>
 
-<img src="assets/hero.svg" alt="A terminal checks the skill files and generated rules, then reports 19 skills validated." width="960">
+<img src="assets/hero.svg" alt="Installer dry run marks an edited rule REPLACE, an identical rule UNCHANGED, and a missing rule CREATE." width="960">
 
 </div>
 
@@ -50,6 +50,39 @@ To see the supported targets and options without installing anything, run
 Passing a target without skill names installs **all** skills for that target.
 Running `./scripts/install.sh` without a target instead prints usage to stderr
 and exits with status 2. It does not install anything.
+
+### Preview an install
+
+Run the same install command with `--dry-run` before applying it:
+
+```bash
+./scripts/install.sh cursor code-review write-tests commit-message --dry-run
+./scripts/install.sh claude --project code-review --dry-run
+```
+
+The preview shows `CREATE` for a missing managed file, `UNCHANGED` for a
+byte-identical file, `REPLACE` for an edited file, and `BLOCKED` for a path
+the installer cannot use. Neither file contents nor local edits appear in
+the output. A blocked selection exits with status 1; a successful preview
+creates no files or directories. Existing files outside the selected
+managed paths are never part of the plan.
+
+Remove `--dry-run` to apply the plan. Changed files are still replaced;
+back up your edits if you want to keep them. The installer checks the
+whole selection before its first write. The preview is not a transaction
+or a guarantee against concurrent changes or later I/O failures.
+
+To reproduce the banner from the root of a clone:
+
+```bash
+installer="$PWD/scripts/install.sh"
+(
+  cd "$(mktemp -d)"
+  "$installer" cursor code-review write-tests >/dev/null
+  printf '\nLocal review note.\n' >> .cursor/rules/code-review.mdc
+  "$installer" cursor code-review write-tests commit-message --dry-run
+)
+```
 
 ### Install skill files
 

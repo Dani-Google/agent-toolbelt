@@ -1,78 +1,93 @@
 #!/usr/bin/env bash
-# Install agent-toolbelt skills.
-#   ./scripts/install.sh claude [skill ...]   -> ~/.claude/skills (or ./.claude/skills with --project)
-#   ./scripts/install.sh cursor [skill ...]   -> ./.cursor/rules  (run inside your project)
-# With no skill names, installs all of them.
+# Install agent-toolbelt skills or preview the managed files it would write.
 set -euo pipefail
 
 usage() {
   cat <<EOF
-usage: $0 claude|cursor [skill ...] [--project]
+usage: $0 claude|cursor [skill ...] [--project] [--dry-run]
 
-Install agent-toolbelt skills.
   claude    ~/.claude/skills (or ./.claude/skills with --project)
   cursor    ./.cursor/rules (run inside your project)
 
-With no skill names, installs all skills.
+With no skill names, selects all skills.
 --project selects a local install for the claude target.
+--dry-run lists CREATE, UNCHANGED, REPLACE, or BLOCKED without writing files.
 EOF
 }
 
-if [ "${1:-}" = "--help" ]; then
-  usage
-  exit 0
-fi
-
+target="${1:-}"
+case "$target" in
+  --help|-h) usage; exit 0 ;;
+  claude|cursor) shift ;;
+  *) usage >&2; exit 2 ;;
+esac
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-target="${1:-}"; shift || true
 project=0
+preview=0
 names=()
-for a in "$@"; do
-  if [ "$a" = "--project" ]; then project=1; else names+=("$a"); fi
+for arg in "$@"; do
+  case "$arg" in
+    --project) project=1 ;;
+    --dry-run) preview=1 ;;
+    --help|-h) usage; exit 0 ;;
+    --*) echo "unknown option: $arg" >&2; exit 2 ;;
+    *) names+=("$arg") ;;
+  esac
 done
 if [ ${#names[@]} -eq 0 ]; then
   for d in "$here"/skills/*/; do names+=("$(basename "$d")"); done
 fi
 
-# Validate the full list before making any changes.
-for n in "${names[@]}"; do
-  if [[ ! "$n" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ || ! -d "$here/skills/$n" || -L "$here/skills/$n" ]]; then
-    echo "unknown skill: $n" >&2
-    exit 1
-  fi
-done
-
-# Preflight the expected source file for every selected skill before creating
-# any destination, so a checkout missing a file cannot leave a partial install.
-source_rel=""
 case "$target" in
-  claude) source_rel="SKILL.md" ;;
-  cursor) source_rel="rule.mdc" ;;
-esac
-if [ -n "$source_rel" ]; then
-  for n in "${names[@]}"; do
-    if [ ! -f "$here/skills/$n/$source_rel" ]; then
-      echo "missing source file for skill $n: $here/skills/$n/$source_rel" >&2
+  claude)
+    source_rel="SKILL.md"
+    if [ "$project" -eq 1 ]; then root="./.claude"
+    elif [ -z "${HOME:-}" ]; then
+      echo "error: HOME is not set; set HOME or use --project for a local install" >&2
       exit 1
+    else root="$HOME/.claude"
     fi
-  done
-fi
+    dest="$root/skills" ;;
+  cursor)
+    source_rel="rule.mdc"
+    root="./.cursor"
+    dest="$root/rules" ;;
+esac
 
-prepare_destination() {
-  local output="$1"
-  if [ -L "$(dirname "$output")" ] || [ -L "$output" ]; then
-    echo "refusing to install into symlink: $output" >&2
-    return 1
+blocked_dir() {
+  if [ -L "$1" ]; then
+    printf 'refusing to install into symlink: %s' "$1"
+  elif [ -e "$1" ] && [ ! -d "$1" ]; then
+    printf 'not a directory: %s' "$1"
   fi
-  mkdir -p "$output"
+}
+
+inspect() {
+  local source="$1" output="$2" problem status parent
+  if [ ! -f "$source" ] || [ ! -r "$source" ]; then
+    printf 'missing source file or unreadable source: %s' "$source"
+    return
+  fi
+  for parent in "$root" "$dest" "${output%/*}"; do
+    problem="$(blocked_dir "$parent")"
+    if [ -n "$problem" ]; then printf '%s' "$problem"; return; fi
+  done
+  if [ -L "$output" ] || { [ -e "$output" ] && [ ! -f "$output" ]; }; then
+    printf 'refusing to replace non-regular destination: %s' "$output"
+  elif [ ! -e "$output" ]; then
+    printf 'CREATE'
+  elif cmp -s "$source" "$output"; then
+    printf 'UNCHANGED'
+  else
+    status=$?
+    if [ "$status" -eq 1 ]; then printf 'REPLACE'
+    else printf 'cannot compare managed file: %s' "$output"
+    fi
+  fi
 }
 
 copy_file() {
   local source="$1" output="$2" temp
-  if [ -L "$output" ] || [ -d "$output" ]; then
-    echo "refusing to replace non-regular destination: $output" >&2
-    return 1
-  fi
   temp="$(mktemp "$output.XXXXXX")"
   if ! cp "$source" "$temp" || ! mv -f "$temp" "$output"; then
     rm -f "$temp"
@@ -80,32 +95,48 @@ copy_file() {
   fi
 }
 
-case "$target" in
-  claude)
-    if [ "$project" -eq 1 ]; then
-      dest="./.claude/skills"
-    else
-      if [ -z "${HOME:-}" ]; then
-        echo "error: HOME is not set; set HOME or use --project for a local install" >&2
-        exit 1
-      fi
-      dest="$HOME/.claude/skills"
-    fi
-    prepare_destination "$dest"
-    for n in "${names[@]}"; do
-      if [ -L "$dest/$n" ]; then
-        echo "refusing to install into symlink: $dest/$n" >&2
-        exit 1
-      fi
-      mkdir -p "$dest/$n"
-      copy_file "$here/skills/$n/SKILL.md" "$dest/$n/SKILL.md"
-      echo "installed $n -> $dest/$n"
-    done ;;
-  cursor)
-    dest="./.cursor/rules"; prepare_destination "$dest"
-    for n in "${names[@]}"; do
-      copy_file "$here/skills/$n/rule.mdc" "$dest/$n.mdc"
-      echo "installed $n -> $dest/$n.mdc"
-    done ;;
-  *) echo "usage: $0 claude|cursor [skill ...] [--project]" >&2; exit 2 ;;
-esac
+sources=()
+outputs=()
+seen=" "
+blocked=0
+for name in "${names[@]}"; do
+  if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ || ! -d "$here/skills/$name" || -L "$here/skills/$name" ]]; then
+    echo "unknown skill: $name" >&2
+    blocked=1
+    continue
+  fi
+  if [[ "$seen" == *" $name "* ]]; then continue; fi
+  seen+="$name "
+  source="$here/skills/$name/$source_rel"
+  if [ "$target" = "claude" ]; then output="$dest/$name/SKILL.md"
+  else output="$dest/$name.mdc"; fi
+  state="$(inspect "$source" "$output")"
+  case "$state" in
+    CREATE|UNCHANGED|REPLACE)
+      sources+=("$source"); outputs+=("$output")
+      if [ "$preview" -eq 1 ]; then printf '%-9s %s\n' "$state" "$output"; fi ;;
+    *)
+      blocked=1
+      if [ "$preview" -eq 1 ]; then printf 'BLOCKED   %s (%s)\n' "$output" "$state"
+      else printf '%s\n' "$state" >&2; fi ;;
+  esac
+done
+
+if [ "$blocked" -ne 0 ]; then exit 1; fi
+if [ "$preview" -eq 1 ]; then exit 0; fi
+
+for i in "${!outputs[@]}"; do
+  source="${sources[$i]}"
+  output="${outputs[$i]}"
+  # Recheck managed paths before each write in case they changed after preflight.
+  state="$(inspect "$source" "$output")"
+  case "$state" in
+    UNCHANGED) ;;
+    CREATE|REPLACE) mkdir -p "${output%/*}"; copy_file "$source" "$output" ;;
+    *) printf '%s\n' "$state" >&2; exit 1 ;;
+  esac
+  if [ "$target" = "claude" ]; then dest_label="${output%/*}"
+  else dest_label="$output"; fi
+  skill="${source%/*}"
+  printf 'installed %s -> %s\n' "${skill##*/}" "$dest_label"
+done

@@ -1,14 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 478" role="img">
-<title>Skill validation in agent-toolbelt</title><desc>The refresh command checks skill files and generated rules. The terminal reports that 19 skills validated.</desc>
-<defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edf8ff"/><stop offset=".55" stop-color="#e8e2fb"/><stop offset="1" stop-color="#ffe8de"/></linearGradient></defs>
-<rect width="960" height="478" rx="28" fill="url(#paper)"/>
-<circle cx="53" cy="422" r="24" fill="#ffffff" opacity=".43"/><circle cx="915" cy="96" r="21" fill="#ffffff" opacity=".53"/>
-<g font-family="system-ui,sans-serif" text-anchor="middle"><text x="480" y="64" font-size="42" font-weight="750" fill="#201c39">Keep every skill in sync.</text><text x="480" y="101" font-size="21" fill="#4b4262">Check the source. Refresh the rules. Verify the result.</text></g>
-<rect x="59" y="141" width="842" height="278" rx="21" fill="#332b54" opacity=".12"/>
-<rect x="59" y="130" width="842" height="278" rx="21" fill="#171629"/>
-<path d="M80 130h800a21 21 0 0 1 21 21v30H59v-30a21 21 0 0 1 21-21z" fill="#28253e"/>
-<g><circle cx="90" cy="156" r="5.5" fill="#ffa5a5"/><circle cx="109" cy="156" r="5.5" fill="#f9d88e"/><circle cx="128" cy="156" r="5.5" fill="#a3e0bb"/></g>
-<text x="480" y="161" fill="#e1dbf3" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17">agent-toolbelt · terminal</text>
-<g font-family="ui-monospace,monospace" font-size="25"><text x="96" y="239" fill="#f2eefa"><tspan fill="#b8a4fd">$ </tspan>python3 scripts/validate_skills.py \</text><text x="126" y="275" fill="#f2eefa">--refresh</text><text x="96" y="322" fill="#a4e5bc">OK: 19 skills validated</text></g>
-<path d="M95 346h770" stroke="#39344e"/><text x="96" y="376" fill="#c8bedf" font-family="system-ui,sans-serif" font-size="17">Checks SKILL.md and verifies the generated rule.mdc files.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+  <title id="title">See what the installer will change</title>
+  <desc id="desc">Real dry-run output for three rules: code-review is replaced, write-tests is unchanged, and commit-message is created.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#c9e9db"/>
+      <stop offset="1" stop-color="#dcd5fa"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="400" rx="32" fill="url(#bg)"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="54" y="61" font-size="17" font-weight="650" letter-spacing="2" fill="#34566a">AGENT-TOOLBELT · INSTALL PREVIEW</text>
+    <text x="54" y="119" font-size="45" font-weight="720" fill="#18283b">See what the installer will change</text>
+    <rect x="53" y="155" width="854" height="198" rx="22" fill="#192838"/>
+    <circle cx="83" cy="181" r="5" fill="#f59f9f"/>
+    <circle cx="101" cy="181" r="5" fill="#f2cd92"/>
+    <circle cx="119" cy="181" r="5" fill="#a4d5af"/>
+    <text x="146" y="187" font-size="14" fill="#c0d3e8">Dry run · no writes</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22">
+    <text x="77" y="233" fill="#ffce91">REPLACE</text><text x="230" y="233" fill="#eef6ff">./.cursor/rules/code-review.mdc</text>
+    <text x="77" y="275" fill="#c5d9ff">UNCHANGED</text><text x="230" y="275" fill="#eef6ff">./.cursor/rules/write-tests.mdc</text>
+    <text x="77" y="316" fill="#a7eed0">CREATE</text><text x="230" y="316" fill="#eef6ff">./.cursor/rules/commit-message.mdc</text>
+  </g>
 </svg>
