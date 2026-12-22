@@ -87,9 +87,17 @@ inspect() {
 }
 
 copy_file() {
-  local source="$1" output="$2" temp
+  local source="$1" output="$2" temp mode
   temp="$(mktemp "$output.XXXXXX")"
-  if ! cp "$source" "$temp" || ! mv -f "$temp" "$output"; then
+  # mktemp creates the staging file 0600, and mv would carry that onto the
+  # installed file. Match a plain copy instead: keep an existing file's
+  # mode, otherwise use 0666 masked by the umask.
+  if [ -e "$output" ]; then
+    mode="$(stat -c %a "$output" 2>/dev/null || stat -f %Lp "$output")"
+  else
+    mode="$(printf '%o' $((0666 & ~0$(umask))))"
+  fi
+  if ! cp "$source" "$temp" || ! chmod "$mode" "$temp" || ! mv -f "$temp" "$output"; then
     rm -f "$temp"
     return 1
   fi
