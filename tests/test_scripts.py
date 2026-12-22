@@ -35,6 +35,13 @@ class ValidatorTests(unittest.TestCase):
         rule = render_cursor_rule({"description": r"Check C:\tools\bin"}, "# Demo\n")
         self.assertEqual(rule.splitlines()[1], r'description: "Check C:\\tools\\bin"')
 
+    def test_render_cursor_rule_preserves_double_quotes_next_to_backslashes(self):
+        desc = r'Check "C:\tools\" before continuing.'
+        rule = render_cursor_rule({"description": desc}, "# Demo\n")
+        self.assertEqual(
+            rule.splitlines()[1], r'description: "Check \"C:\\tools\\\" before continuing."'
+        )
+
     def test_description_length_boundaries(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp) / "demo"

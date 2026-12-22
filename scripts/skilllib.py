@@ -30,7 +30,7 @@ def split_frontmatter(text):
 
 
 def render_cursor_rule(meta, body):
-    desc = meta["description"].replace("\\", "\\\\").replace('"', "'")
+    desc = meta["description"].replace("\\", "\\\\").replace('"', '\\"')
     return f'---\ndescription: "{desc}"\nglobs:\nalwaysApply: false\n---\n\n{body}'
 
 

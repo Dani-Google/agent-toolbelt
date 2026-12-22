@@ -1,5 +1,5 @@
 ---
-description: "Review a diff or set of changed files for correctness, risk and maintainability, and report findings ranked by severity. Use when the user asks for a code review, to 'look over' changes, or before merging."
+description: "Review a diff or set of changed files for correctness, risk and maintainability, and report findings ranked by severity. Use when the user asks for a code review, to \"look over\" changes, or before merging."
 globs:
 alwaysApply: false
 ---

@@ -1,5 +1,5 @@
 ---
-description: "Build a quick, accurate mental map of an unfamiliar repository (purpose, structure, entry points, data flow, how to run and test). Use when starting work in a new repo or when asked 'how does this project work'."
+description: "Build a quick, accurate mental map of an unfamiliar repository (purpose, structure, entry points, data flow, how to run and test). Use when starting work in a new repo or when asked \"how does this project work\"."
 globs:
 alwaysApply: false
 ---
